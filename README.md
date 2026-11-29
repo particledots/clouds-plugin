@@ -1,4 +1,4 @@
-# Unofficial Clouds — AU / VST3 port (work in progress)
+# Unofficial Clouds — AU / VST3 port
 
 A plugin wrapper around the Mutable Instruments **Clouds** DSP, taken from the open-source release
 (`pichenettes/eurorack`, `clouds/dsp` + `clouds/resources.*`, plus `stmlib`). This is the stock Clouds firmware, so it can be compared
@@ -103,8 +103,8 @@ Switching Mode (between Spectral and the others) or Quality clears the buffer an
 * **Verified here (Linux, October 2026):** the DSP and wrapper compile with g++ and run at 44.1 / 48 / 96 kHz in all four modes and all four qualities, with
   finite, bounded, non-silent output; Freeze keeps sounding after the input stops; switching mode and quality while running does not crash
   (`engine_test`). The plugin sources compile against the JUCE 8.0.6 headers without warnings.
-* **Not verified:** the macOS/AU build (until the GitHub run passes), loading in Logic on either Mac, MIDI trigger behaviour in a real host,
-  and **how closely it sounds like a real Clouds**. Nobody has done an A/B against a module yet.
+* **Confirmed by the owner (13 Oct 2026):** the macOS build passes; it loads and runs in Logic on the M4 Mac mini and the Intel Mac with no crashes, MIDI worked as expected (general report), and he finds it sounds better than the other Clouds clones he owns. Output Level 0.2.0: "so much better" (17 Oct).
+* **Not verified:** **how closely it sounds like a real Clouds**. Nobody has done an A/B against a module yet.
 * The UI is a basic custom panel. It is functional rather than polished.
 
 ## Verified and not verified (Output Level, version 0.2.0)
