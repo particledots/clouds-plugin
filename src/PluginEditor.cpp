@@ -480,8 +480,6 @@ void MonasPanel::paintBuffer (juce::Graphics& g)
 
     if (snap.hidden != 0)
     {   // a mode with nothing to point at: greyed out, with the reason
-        g.setColour (muted().withAlpha (0.5f));
-        g.drawLine (kInX + 8.0f, midY, kInX + kInW - 8.0f, midY, 1.0f);
         g.setColour (muted());
         g.setFont (font (11.0f));
         g.drawFittedText (hiddenReason (snap.hidden), juce::Rectangle<int> ((int) kInX + 16, (int) kWaveY + 6, (int) kInW - 32, (int) kWaveH - 12),
