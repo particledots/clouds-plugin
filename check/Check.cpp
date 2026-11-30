@@ -393,6 +393,20 @@ static void testPanel()
         CHECK (! c.position && ! c.size, "Spectral madness: both lines stop short (no marker, no band)");
     }
 
+    // diagnostics: where does the test tone get lost?
+    for (int variant = 0; variant < 4; ++variant)
+    {
+        Rig r;
+        std::unique_ptr<juce::AudioProcessorEditor> ed;
+        if (variant >= 2) ed.reset (r.proc.createEditor());
+        setReal (param (r.proc, "dry_wet"), (variant & 1) ? 1.0f : 0.0f);
+        r.run (3.0);
+        float pk = 0.0f;
+        for (int c = 0; c < 2; ++c) pk = juce::jmax (pk, r.buf.getMagnitude (c, 0, r.buf.getNumSamples()));
+        WaveformPicture::Snapshot sn; r.proc.waveform().read (sn);
+        std::printf ("diagnostics: editor %d dry/wet %d -> last block peak %.4f, head %d\n", variant >= 2 ? 1 : 0, variant & 1, pk, sn.headFrames);
+    }
+
     // the picture really holds the sound that went in (a test tone, peak about 0.5)
     {
         Rig r;
