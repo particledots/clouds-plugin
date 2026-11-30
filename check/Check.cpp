@@ -397,13 +397,19 @@ static void testPanel()
     {
         Rig r;
         std::unique_ptr<juce::AudioProcessorEditor> edBase (r.proc.createEditor());
+        setReal (param (r.proc, "dry_wet"), 1.0f);
+        r.run (0.5);
         r.run (8.0);
+        float outPeak = 0.0f;
+        for (int c = 0; c < 2; ++c) outPeak = juce::jmax (outPeak, r.buf.getMagnitude (c, 0, r.buf.getNumSamples()));
+        std::printf ("diagnostics: last output block peak %.4f\n", outPeak);
         WaveformPicture::Snapshot sn;
         r.proc.waveform().read (sn);
         int top = 0, nonzero = 0;
         for (int i = 0; i < WaveformPicture::kBins; ++i) { top = juce::jmax (top, (int) sn.peak[i]); if (sn.peak[i] > 0) ++nonzero; }
         std::printf ("recording-buffer picture after 8 s of test tone: hidden %d, ring %d frames, %d of %d bins filled, loudest %d of 32768\n",
                      sn.hidden, sn.ringFrames, nonzero, WaveformPicture::kBins, top);
+        std::printf ("diagnostics: writing %d, head %d, kind %d, marker %d, channels %d, rate %.0f\n", (int) sn.writing, sn.headFrames, sn.kind, (int) sn.hasMarker, sn.channels, sn.rateHz);
         CHECK (sn.hidden == 0 && nonzero > WaveformPicture::kBins / 2 && top > 3000, "the picture holds the sound that went in");
     }
 
