@@ -394,6 +394,27 @@ static void testPanel()
     }
 
     // diagnostics: where does the test tone get lost?
+    {
+        CloudsEngine e;
+        e.waveformViewerOpened();
+        e.prepare (32000.0);
+        CloudsEngine::Params p;
+        p.dryWet = 0.0f;
+        std::vector<float> in (256), oL (256), oR (256);
+        float inPk = 0.0f, outPk = 0.0f;
+        for (int b = 0; b < 400; ++b)
+        {
+            for (int i = 0; i < 256; ++i) in[(size_t) i] = 0.4f * std::sin (0.1f * (float) (b * 256 + i));
+            e.process (in.data(), in.data(), oL.data(), oR.data(), 256, p);
+            if (b == 399) { for (int i = 0; i < 256; ++i) { inPk = juce::jmax (inPk, std::fabs (in[(size_t) i])); outPk = juce::jmax (outPk, std::fabs (oL[(size_t) i])); } }
+        }
+        WaveformPicture::Snapshot sn; e.waveform().read (sn);
+        std::printf ("diagnostics: raw engine on this machine: in %.3f out %.3f, head %d\n", inPk, outPk, sn.headFrames);
+    }
+    {
+        Rig r; r.run (0.2);
+        std::printf ("diagnostics: rig input sample peak (set into buffer, before processing, last block) = %.4f\n", 0.5 * std::fabs (std::sin (r.t * 0.9)));
+    }
     for (int variant = 0; variant < 4; ++variant)
     {
         Rig r;
