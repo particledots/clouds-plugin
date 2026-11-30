@@ -284,6 +284,7 @@ juce::String MonasPanel::valueTextFor (int i, double v) const
 {
     auto raw = [this] (const char* id) { return proc.apvts.getRawParameterValue (id)->load(); };
     const juce::String id (kKnobs[i].id);
+    if (std::abs (v) < 0.005) v = 0.0;                    // never show "-0.00"
     if (id == "pitch")
     {
         // With Pitch Snap on, the readout shows the note that actually plays (the snapped whole-semitone value).

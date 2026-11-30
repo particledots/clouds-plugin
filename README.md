@@ -1,8 +1,19 @@
-# Unofficial Clouds — AU / VST3 port
+# Monas (was Unofficial Clouds) — AU / VST3 port
 
 A plugin wrapper around the Mutable Instruments **Clouds** DSP, taken from the open-source release
 (`pichenettes/eurorack`, `clouds/dsp` + `clouds/resources.*`, plus `stmlib`). This is the stock Clouds firmware, so it can be compared
 against a real Clouds. Not a Mutable Instruments product. Don't contact Emilie Gillet or Mutable Instruments about it.
+
+## New look and new name: Monas (version 0.6.0)
+The plug-in is now called **Monas** (it was "Unofficial Clouds"). Only the look and the displayed name changed: the 16 controls, their order, ranges and defaults, the plug-in and manufacturer codes (`Clou` / `Ptdt`) and the saved-project format are exactly as in 0.5.0. Projects saved with 0.5.0 load as before.
+
+The panel (680 x 664, no zoom menu) is in the "gold sections" look of the Anamnesis plugin: black panel, gold hairline frames with their titles set into the top line, cream knob caps in gold range arcs, blue lamps as the only colour (a lit lamp means "on" or "chosen"). Sections: RECORDING BUFFER (the live picture, marker and band), PLAYBACK (Position, Size, Density, Texture), PITCH (Pitch, Pitch Snap, Pitch Follows MIDI), BLEND (Dry/Wet, Stereo Spread, Feedback, Reverb), OUTPUT (Output Level, Limiter), ENGINE (Mode, Quality), PERFORM (Freeze, Trigger).
+
+Flow lines show only true things: Position and Size each run up to where they act on the recording-buffer picture (the line ends under the marker / band and moves with it; where a mode has none, it stops short; if two lines would cross, one hops over the other); Pitch Snap is bracketed to the Pitch knob; Output Level runs to the Limiter that follows it.
+
+Checked on GitHub on every push (program `MonasCheck`, `check/Check.cpp`): the control list equals 0.5.0 exactly (id, order, version, range, default, menu), a project saved by 0.5.0 loads, the AU identity is unchanged (`aumf` / `Clou` / `Ptdt`), the title fits at 75 / 100 / 150 / 200 % in the drawn pixels, every text fits its place, nothing is drawn outside the frames, and the 30-times-a-second update is lighter than drawing the whole panel. How it *looks* and *feels* in Logic is confirmed only by the owner listening and looking.
+
+**Old copies:** Monas has the same plug-in codes as "Unofficial Clouds", so delete the old "Unofficial Clouds.component" (and .vst3) from `/Library/Audio/Plug-Ins/Components`, `~/Library/Audio/Plug-Ins/Components` and `~/Library/Audio/Plug-Ins/VST3`, or Logic will list both.
 
 ## Waveform display with a Position marker (version 0.5.0)
 A new panel at the top of the window draws the **recording buffer** (loudest peak per column, oldest on the left, "now" on the right) and a **marker at the Position setting**:
@@ -69,7 +80,7 @@ brew install cmake
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release -j
 ```
-It shows up in Logic as "particledots: Unofficial Clouds". The AU is declared as a *MIDI-controlled effect* (`aumf`),
+It shows up in Logic as "particledots: Monas". The AU is declared as a *MIDI-controlled effect* (`aumf`),
 so MIDI note-ons can fire the module's TRIG input.
 
 Headless DSP test (any OS): `cmake --build build --target engine_test && build/engine_test`
