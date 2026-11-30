@@ -62,7 +62,7 @@ struct Rig
     juce::AudioBuffer<float> buf { 2, 480 };
     juce::MidiBuffer midi;
     double t = 0.0;
-    Rig() { proc.prepareToPlay (48000.0, 480); }
+    Rig() { proc.setPlayConfigDetails (2, 2, 48000.0, 480); proc.prepareToPlay (48000.0, 480); }
     void run (double seconds)
     {
         const int blocks = (int) (seconds * 48000.0 / 480.0);
