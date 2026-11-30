@@ -51,6 +51,8 @@ public:
     void setFlowOverride (bool on, float positionX, float sizeX) { override_ = on; overridePos = positionX; overrideSize = sizeX; }
     // How many times the two lines would cross, and how many were drawn with a hop (the lane order is chosen to avoid any).
     static int planFlowCrossings (const FlowEnds&, bool* hopDrawn = nullptr);
+    // Shows a made-up picture instead of the processor's (the check feeds a test picture; it cannot rely on audio here).
+    void injectPicture (const WaveformPicture::Snapshot& s) { injected = s; useInjected = true; readPicture(); }
     AnmButton& getTriggerButton() { return *trigger; }
     static constexpr float kWaveX = 24.0f, kWaveY = 62.0f, kWaveW = 632.0f, kWaveH = 62.0f;   // the picture's box
 
@@ -78,6 +80,8 @@ private:
     std::unique_ptr<AnmButton> trigger;
     WaveformPicture::Snapshot snap;
     bool haveSnap = false;
+    bool useInjected = false;
+    WaveformPicture::Snapshot injected;
     bool override_ = false;
     float overridePos = 0.0f, overrideSize = 0.0f;
     std::array<juce::String, (size_t) kNumKnobs> values;

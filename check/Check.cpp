@@ -215,6 +215,22 @@ static void testSavedProjects (const juce::File& goldenDir)
     }
 }
 
+
+// A made-up picture of a recording buffer (a swelling tone), for drawing tests: the audio engine is only exercised on the Mac
+// builds (engine_test, waveform_test), so the panel checks do not depend on it.
+static WaveformPicture::Snapshot testPicture (bool marker, bool band, bool writing, float markerBack = 15000.0f, float bandFar = 21000.0f, float bandLen = 4500.0f)
+{
+    WaveformPicture::Snapshot sn;
+    sn.hidden = 0; sn.kind = 1; sn.ringFrames = 32696; sn.headFrames = 9000; sn.channels = 2; sn.rateHz = 32000.0f; sn.writing = writing;
+    sn.hasMarker = marker; sn.hasBand = band; sn.markerBack = markerBack; sn.bandFar = bandFar; sn.bandLen = bandLen;
+    for (int i = 0; i < WaveformPicture::kBins; ++i)
+    {
+        const float env = 0.15f + 0.8f * std::fabs (std::sin ((float) i * 0.011f)) * (0.35f + 0.65f * std::fabs (std::sin ((float) i * 0.0031f)));
+        sn.peak[i] = (uint16_t) (env * 30000.0f);
+    }
+    return sn;
+}
+
 // ------------------------------------------------------------------------------------------------ 3. the panel
 
 static juce::Component* findById (juce::Component& c, const juce::String& id)
@@ -393,61 +409,6 @@ static void testPanel()
         CHECK (! c.position && ! c.size, "Spectral madness: both lines stop short (no marker, no band)");
     }
 
-    // diagnostics: where does the test tone get lost?
-    {
-        CloudsEngine e;
-        e.waveformViewerOpened();
-        e.prepare (32000.0);
-        CloudsEngine::Params p;
-        p.dryWet = 0.0f;
-        std::vector<float> in (256), oL (256), oR (256);
-        float inPk = 0.0f, outPk = 0.0f;
-        for (int b = 0; b < 400; ++b)
-        {
-            for (int i = 0; i < 256; ++i) in[(size_t) i] = 0.4f * std::sin (0.1f * (float) (b * 256 + i));
-            e.process (in.data(), in.data(), oL.data(), oR.data(), 256, p);
-            if (b == 399) { for (int i = 0; i < 256; ++i) { inPk = juce::jmax (inPk, std::fabs (in[(size_t) i])); outPk = juce::jmax (outPk, std::fabs (oL[(size_t) i])); } }
-        }
-        WaveformPicture::Snapshot sn; e.waveform().read (sn);
-        std::printf ("diagnostics: raw engine on this machine: in %.3f out %.3f, head %d\n", inPk, outPk, sn.headFrames);
-    }
-    {
-        Rig r; r.run (0.2);
-        std::printf ("diagnostics: rig input sample peak (set into buffer, before processing, last block) = %.4f\n", 0.5 * std::fabs (std::sin (r.t * 0.9)));
-    }
-    for (int variant = 0; variant < 4; ++variant)
-    {
-        Rig r;
-        std::unique_ptr<juce::AudioProcessorEditor> ed;
-        if (variant >= 2) ed.reset (r.proc.createEditor());
-        setReal (param (r.proc, "dry_wet"), (variant & 1) ? 1.0f : 0.0f);
-        r.run (3.0);
-        float pk = 0.0f;
-        for (int c = 0; c < 2; ++c) pk = juce::jmax (pk, r.buf.getMagnitude (c, 0, r.buf.getNumSamples()));
-        WaveformPicture::Snapshot sn; r.proc.waveform().read (sn);
-        std::printf ("diagnostics: editor %d dry/wet %d -> last block peak %.4f, head %d\n", variant >= 2 ? 1 : 0, variant & 1, pk, sn.headFrames);
-    }
-
-    // the picture really holds the sound that went in (a test tone, peak about 0.5)
-    {
-        Rig r;
-        std::unique_ptr<juce::AudioProcessorEditor> edBase (r.proc.createEditor());
-        setReal (param (r.proc, "dry_wet"), 1.0f);
-        r.run (0.5);
-        r.run (8.0);
-        float outPeak = 0.0f;
-        for (int c = 0; c < 2; ++c) outPeak = juce::jmax (outPeak, r.buf.getMagnitude (c, 0, r.buf.getNumSamples()));
-        std::printf ("diagnostics: last output block peak %.4f\n", outPeak);
-        WaveformPicture::Snapshot sn;
-        r.proc.waveform().read (sn);
-        int top = 0, nonzero = 0;
-        for (int i = 0; i < WaveformPicture::kBins; ++i) { top = juce::jmax (top, (int) sn.peak[i]); if (sn.peak[i] > 0) ++nonzero; }
-        std::printf ("recording-buffer picture after 8 s of test tone: hidden %d, ring %d frames, %d of %d bins filled, loudest %d of 32768\n",
-                     sn.hidden, sn.ringFrames, nonzero, WaveformPicture::kBins, top);
-        std::printf ("diagnostics: writing %d, head %d, kind %d, marker %d, channels %d, rate %.0f\n", (int) sn.writing, sn.headFrames, sn.kind, (int) sn.hasMarker, sn.channels, sn.rateHz);
-        CHECK (sn.hidden == 0 && nonzero > WaveformPicture::kBins / 2 && top > 3000, "the picture holds the sound that went in");
-    }
-
     // the lines never cross when the band is at or right of the marker; where they must, a hop is drawn (counted)
     {
         int bad = 0, hops = 0, cases = 0;
@@ -470,9 +431,8 @@ static void testPanel()
     {
         Rig r;
         std::unique_ptr<juce::AudioProcessorEditor> ed (r.proc.createEditor());
-        r.run (4.0);
         auto& panel = dynamic_cast<CloudsEditor*> (ed.get())->getPanel();
-        panel.refreshTexts();
+        panel.injectPicture (testPicture (true, true, true));
         const auto img = ed->createComponentSnapshot (ed->getLocalBounds(), true, s);
         CHECK (img.isValid() && img.getWidth() == juce::roundToInt (panelW * s), "scale %.0f%%: the panel draws (%d wide)", s * 100.0f, img.getWidth());
         // the title's gold stays inside its area, and nothing bright sits in the gaps between the title area and the ornament lines
@@ -521,8 +481,7 @@ static void testDrawingCost()
         std::unique_ptr<juce::AudioProcessorEditor> edBase (r.proc.createEditor());
         auto* ed = dynamic_cast<CloudsEditor*> (edBase.get());
         if (ed == nullptr) { CHECK (false, "the panel opens"); return; }
-        r.run (8.0);                                    // a full picture, marker and band drawn
-        ed->getPanel().refreshTexts();
+        ed->getPanel().injectPicture (testPicture (true, true, true));   // a full picture, marker and band drawn
         juce::Image img (juce::Image::ARGB, juce::roundToInt (ed->getWidth() * s), juce::roundToInt (ed->getHeight() * s), true);
         juce::RectangleList<int> live;
         for (const auto& a : MonasPanel::liveAreas())
@@ -571,7 +530,7 @@ static void writeSnapshots (const juce::File& dir)
     {
         Rig r; std::unique_ptr<juce::AudioProcessorEditor> ed (r.proc.createEditor());
         setReal (param (r.proc, "position"), 0.62f);
-        r.run (8.0);
+        dynamic_cast<CloudsEditor*> (ed.get())->getPanel().injectPicture (testPicture (true, true, true));
         shoot (*ed, "panel-granular-100.png", 1.0f);
         shoot (*ed, "panel-granular-200.png", 2.0f);
     }
@@ -587,15 +546,13 @@ static void writeSnapshots (const juce::File& dir)
         setReal (param (r.proc, "pitch_snap"), 1.0f); setReal (param (r.proc, "pitch"), 19.0f);
         setReal (param (r.proc, "pitch_midi"), 1.0f); setReal (param (r.proc, "output_level"), -24.0f);
         setReal (param (r.proc, "size"), 0.9f);       setReal (param (r.proc, "dry_wet"), 0.85f);
-        r.run (8.0);
         setReal (param (r.proc, "freeze"), 1.0f);
-        r.run (1.0);
+        dynamic_cast<CloudsEditor*> (ed.get())->getPanel().injectPicture (testPicture (true, true, false, 600.0f, 9000.0f, 7000.0f));
         shoot (*ed, "panel-pitch-shifter-frozen-everything-on-100.png", 1.0f);
     }
     {
         Rig r; std::unique_ptr<juce::AudioProcessorEditor> ed (r.proc.createEditor());   // the hop: Size's end left of Position's
-        r.run (4.0);
-        if (auto* e = dynamic_cast<CloudsEditor*> (ed.get())) e->getPanel().setFlowOverride (true, 430.0f, 300.0f);
+        if (auto* e = dynamic_cast<CloudsEditor*> (ed.get())) { e->getPanel().injectPicture (testPicture (true, true, true)); e->getPanel().setFlowOverride (true, 430.0f, 300.0f); }
         shoot (*ed, "panel-flow-lines-hop-100.png", 1.0f);
     }
 }

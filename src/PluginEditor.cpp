@@ -276,7 +276,8 @@ MonasPanel::~MonasPanel()
 
 void MonasPanel::readPicture()
 {
-    proc.waveform().read (snap);
+    if (useInjected) snap = injected;
+    else proc.waveform().read (snap);
     haveSnap = true;
 }
 
