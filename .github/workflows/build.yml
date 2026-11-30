@@ -49,6 +49,19 @@ jobs:
       - name: Build AU + VST3
         run: cmake --build build --target Clouds_AU Clouds_VST3 -j4
 
+      - name: "Check the plug-in identity (must not change; saved projects find the plug-in by it)"
+        run: |
+          P=build/Clouds_artefacts/Release/AU/Monas.component/Contents/Info.plist
+          [ -f "$P" ] || { echo "::error::AU bundle Monas.component not found"; ls build/Clouds_artefacts/Release/AU; exit 1; }
+          get() { /usr/libexec/PlistBuddy -c "Print :AudioComponents:0:$1" "$P"; }
+          ok=0
+          [ "$(get type)" = "aumf" ] || { echo "::error::AU type is $(get type), expected aumf"; ok=1; }
+          [ "$(get subtype)" = "Clou" ] || { echo "::error::AU subtype is $(get subtype), expected Clou"; ok=1; }
+          [ "$(get manufacturer)" = "Ptdt" ] || { echo "::error::AU manufacturer is $(get manufacturer), expected Ptdt"; ok=1; }
+          [ "$(get name)" = "particledots: Monas" ] || { echo "::error::AU name is $(get name), expected particledots: Monas"; ok=1; }
+          echo "AU identity: $(get type) $(get subtype) $(get manufacturer) / $(get name)"
+          exit $ok
+
       - name: Ad-hoc sign (lets Apple silicon load an unsigned build)
         run: |
           for b in build/Clouds_artefacts/Release/AU/*.component build/Clouds_artefacts/Release/VST3/*.vst3; do
@@ -67,9 +80,11 @@ jobs:
           1. Unzip.
           2. Open Terminal and run:   xattr -dr com.apple.quarantine ~/Downloads/Clouds-macOS/*
              (adjust the path if you unzipped elsewhere; this clears the "downloaded from internet" block)
-          3. Copy "Unofficial Clouds.component" to  ~/Library/Audio/Plug-Ins/Components/
-             Copy "Unofficial Clouds.vst3"       to  ~/Library/Audio/Plug-Ins/VST3/
-          4. In Logic: Settings > Plug-in Manager > rescan. Look for "particledots: Unofficial Clouds"
+          3. Copy "Monas.component" to  ~/Library/Audio/Plug-Ins/Components/
+             Copy "Monas.vst3"       to  ~/Library/Audio/Plug-Ins/VST3/
+             (Monas is the old "Unofficial Clouds" with a new look and name; same plug-in codes, so saved projects find it.
+             Delete the old "Unofficial Clouds.component" / ".vst3" yourself, or Logic will list both.)
+          4. In Logic: Settings > Plug-in Manager > rescan. Look for "particledots: Monas"
              (it is a MIDI-controlled effect: a MIDI note-on fires the module's TRIG input, like the TRIGGER button).
           5. OUTPUT LEVEL (version 0.2.0): the firmware makes the output about 9 dB quieter than the input (with Dry/Wet at 0, in all four modes). The new
              OUTPUT LEVEL knob (default +9.03 dB) makes that up, followed by a soft limiter that keeps loud sounds from clipping. Presets made before
@@ -86,3 +101,34 @@ jobs:
         with:
           name: Clouds-macOS
           path: Clouds-macOS.zip
+
+  # The panel and the plug-in layer without a host (control list, saved projects, panel fit, title pixels, drawing cost).
+  # Also writes pictures of the panel. Runs on Linux because it needs no Mac.
+  plugin-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxext-dev libfreetype-dev libfontconfig1-dev libgl1-mesa-dev
+      - name: Configure
+        run: cmake -S . -B check-build -DCMAKE_BUILD_TYPE=Release -DCLOUDS_BUILD_PLUGIN=OFF -DCLOUDS_BUILD_CHECK=ON
+      - name: Build MonasCheck
+        run: cmake --build check-build --target MonasCheck -j4
+      - name: Run MonasCheck
+        shell: bash {0}
+        run: |
+          CHK=$(find check-build -name MonasCheck -type f | head -1)
+          "$CHK" > check.log 2>&1; rc=$?; cat check.log
+          if [ $rc -ne 0 ]; then grep -n "FAIL" check.log | head -15 | while IFS= read -r l; do echo "::error::MonasCheck: $l"; done; fi
+          exit $rc
+      - name: Panel pictures
+        run: |
+          CHK=$(find check-build -name MonasCheck -type f | head -1)
+          "$CHK" --snapshot panel-pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: panel-pictures
+          path: panel-pictures

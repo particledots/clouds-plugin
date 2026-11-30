@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<STATE>
+  <PARAM id="position" value="0.71"/>
+  <PARAM id="size" value="0.33"/>
+  <PARAM id="pitch" value="-7"/>
+  <PARAM id="density" value="0.62"/>
+  <PARAM id="texture" value="0.18"/>
+  <PARAM id="dry_wet" value="0.83"/>
+  <PARAM id="spread" value="0.27"/>
+  <PARAM id="feedback" value="0.44"/>
+  <PARAM id="reverb" value="0.58"/>
+  <PARAM id="output_level" value="-5.5"/>
+  <PARAM id="limiter" value="0"/>
+  <PARAM id="freeze" value="1"/>
+  <PARAM id="pitch_midi" value="1"/>
+  <PARAM id="pitch_snap" value="2"/>
+  <PARAM id="mode" value="2"/>
+  <PARAM id="quality" value="3"/>
+</STATE>
