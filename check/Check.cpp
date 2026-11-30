@@ -393,6 +393,20 @@ static void testPanel()
         CHECK (! c.position && ! c.size, "Spectral madness: both lines stop short (no marker, no band)");
     }
 
+    // the picture really holds the sound that went in (a test tone, peak about 0.5)
+    {
+        Rig r;
+        std::unique_ptr<juce::AudioProcessorEditor> edBase (r.proc.createEditor());
+        r.run (8.0);
+        WaveformPicture::Snapshot sn;
+        r.proc.waveform().read (sn);
+        int top = 0, nonzero = 0;
+        for (int i = 0; i < WaveformPicture::kBins; ++i) { top = juce::jmax (top, (int) sn.peak[i]); if (sn.peak[i] > 0) ++nonzero; }
+        std::printf ("recording-buffer picture after 8 s of test tone: hidden %d, ring %d frames, %d of %d bins filled, loudest %d of 32768\n",
+                     sn.hidden, sn.ringFrames, nonzero, WaveformPicture::kBins, top);
+        CHECK (sn.hidden == 0 && nonzero > WaveformPicture::kBins / 2 && top > 3000, "the picture holds the sound that went in");
+    }
+
     // the lines never cross when the band is at or right of the marker; where they must, a hop is drawn (counted)
     {
         int bad = 0, hops = 0, cases = 0;
